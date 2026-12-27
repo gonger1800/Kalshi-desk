@@ -1,0 +1,38 @@
+name: paper-watcher
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: watcher
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Unpack uploaded zip (first run only)
+        run: |
+          for f in *.zip; do
+            [ -f "$f" ] || continue
+            python3 -c "import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);[z.extract(n) for n in z.namelist() if not n.startswith('.github')]" "$f"
+            git rm -q "$f"
+          done
+      - name: Safety tests (stop if any fail)
+        run: python3 tests/test_safety.py
+      - name: Collect real Kalshi prices (public, no key)
+        run: python3 desk/collect.py
+      - name: Build dashboard
+        run: |
+          python3 desk/dashboard.py
+          mkdir -p docs && cp reports/dashboard.html docs/index.html
+      - name: Save
+        run: |
+          git config user.name "paper-watcher"
+          git config user.email "paper-watcher@users.noreply.github.com"
+          git add -A
+          git commit -m "paper snapshot $(date -u +%FT%TZ)" || echo "nothing new"
+          git push
