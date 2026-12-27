@@ -1,0 +1,9 @@
+{
+  "mode": "PAPER",
+  "budget_usd": 30.0,
+  "max_loss_per_trade_usd": 1.0,
+  "max_open_risk_usd": 3.0,
+  "halve_size_drawdown_pct": 5.0,
+  "stop_all_drawdown_pct": 15.0,
+  "max_quote_age_seconds": 60
+}
